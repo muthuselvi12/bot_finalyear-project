@@ -28,8 +28,7 @@ mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB Connected"))
   .catch(err => console.error("❌ MongoDB Connection Error:", err));
 
-
-function isLikelyHuman(events) {
+  function isLikelyHuman(events) {
   const totalEvents = events.length;
   const moves = events.filter((e) => e.type === "mousemove");
   const clicks = events.filter((e) => e.type === "click");
@@ -65,23 +64,22 @@ function isLikelyHuman(events) {
     clickCount: clicks.length,
   });
 
-  // const isHuman =
-  //   totalEvents >= 70 &&
-  //   variedMouse >= 10 &&
-  //   keyVariety >= 3 &&
-  //   avgClickDelay >= 50 &&
-  //   avgSpeed <= 0.5 &&
-  //   clicks.length >= 1;
+  // 🚨 Early exit: too few events = bot
+  if (totalEvents < 30) {
+    console.log("🚨 Bot Detected: Not enough events");
+    return false;
+  }
+
   const isHuman =
-    totalEvents >= 30 &&
-    variedMouse >= 5 &&
-    keyVariety >= 2 &&
-    avgClickDelay >= 30 &&
-    avgSpeed <= 1.5 &&
-    clicks.length >= 1;
+    totalEvents >= 70 &&          // stricter minimum
+    variedMouse >= 10 &&          // more varied mouse positions
+    keyVariety >= 3 &&            // at least 3 different keys
+    avgClickDelay >= 100 &&       // natural click delay
+    avgSpeed <= 0.5 &&            // realistic mouse speed
+    clicks.length >= 2;           // at least 2 clicks
 
   if (isHuman) {
-    console.log("✅ Human Verified: Natural behavior + 70+ events");
+    console.log("✅ Human Verified: Natural behavior");
   } else {
     console.log("🚨 Bot Detected: Failed behavior or event threshold");
   }
