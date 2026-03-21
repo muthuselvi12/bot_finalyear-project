@@ -5,7 +5,7 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const path = require("path");
 const fs = require("fs");
-const bcrypt = require("../node_modules/bcryptjs/umd");
+const bcrypt = require("bcryptjs");
 const basicAuth = require("express-basic-auth");
 const { Parser } = require("json2csv");
 
