@@ -5,7 +5,7 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const path = require("path");
 const fs = require("fs");
-const bcrypt = require("bcryptjs");
+const bcrypt = require("../node_modules/bcryptjs/umd");
 const basicAuth = require("express-basic-auth");
 const { Parser } = require("json2csv");
 
@@ -15,20 +15,20 @@ const User = require("./models/User");
 const app = express();
 app.use(express.json());
 app.use(cors());
-app.use(express.static(path.join(__dirname, "../frontend/public")));
+// app.use(express.static(path.join(__dirname, "../frontend/public")));
 // app.use(express.static("public"));
-
 
 // mongoose.connect("mongodb://localhost:27017/botdetect", {
 //   useNewUrlParser: true,
 //   useUnifiedTopology: true,
 // });
 
-mongoose.connect(process.env.MONGO_URI)
+mongoose
+  .connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB Connected"))
-  .catch(err => console.error("❌ MongoDB Connection Error:", err));
+  .catch((err) => console.error("❌ MongoDB Connection Error:", err));
 
-  function isLikelyHuman(events) {
+function isLikelyHuman(events) {
   const totalEvents = events.length;
   const moves = events.filter((e) => e.type === "mousemove");
   const clicks = events.filter((e) => e.type === "click");
@@ -71,12 +71,12 @@ mongoose.connect(process.env.MONGO_URI)
   }
 
   const isHuman =
-    totalEvents >= 70 &&          // stricter minimum
-    variedMouse >= 10 &&          // more varied mouse positions
-    keyVariety >= 3 &&            // at least 3 different keys
-    avgClickDelay >= 100 &&       // natural click delay
-    avgSpeed <= 0.5 &&            // realistic mouse speed
-    clicks.length >= 2;           // at least 2 clicks
+    totalEvents >= 50 && // stricter minimum
+    variedMouse >= 8 && // more varied mouse positions
+    keyVariety >= 3 && // at least 3 different keys
+    avgClickDelay >= 70 && // natural click delay
+    avgSpeed <= 0.5 && // realistic mouse speed
+    clicks.length >= 2; // at least 2 clicks
 
   if (isHuman) {
     console.log("✅ Human Verified: Natural behavior");
@@ -89,13 +89,25 @@ mongoose.connect(process.env.MONGO_URI)
 
 // ========== Auth Routes ==========
 app.post("/api/register", async (req, res) => {
-  const { username, password } = req.body;
-  const existing = await User.findOne({ username });
-  if (existing) return res.status(400).json({ error: "User already exists" });
-  const hashed = await bcrypt.hash(password, 10);
-  await User.create({ username, password: hashed });
-  res.json({ message: "User registered" });
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ error: "Username and password are required" });
+    }
+    const existing = await User.findOne({ username });
+    if (existing) return res.status(400).json({ error: "User already exists" });
+    const hashed = await bcrypt.hash(password, 10);
+    await User.create({ username, password: hashed });
+    res.status(201).json({ message: "User registered successfully" });
+  } catch (err) {
+    console.error("Register error:", err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
 });
+
+// ✅ Only after defining routes:
+app.use(express.static(path.join(__dirname, "../frontend/public")));
+
 
 app.post("/api/login", async (req, res) => {
   const { username, password, events } = req.body;
@@ -110,10 +122,6 @@ app.post("/api/login", async (req, res) => {
   res.json({ status: "Human Verified", redirect: "/home" });
 });
 
-app.use(
-  "/dashboard",
-  basicAuth({ users: { admin: "password123" }, challenge: true }),
-);
 
 app.get("/dashboard", async (req, res) => {
   const sessions = await UserSession.find().sort({ createdAt: -1 }).limit(50);
@@ -159,7 +167,6 @@ app.get("/export", async (req, res) => {
   res.send(csv);
 });
 
-
 app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/public/login.html"));
 });
@@ -167,9 +174,6 @@ app.get("/login", (req, res) => {
 app.get("/register", (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/public/register.html"));
 });
-
-
-
 
 app.get("/home", (req, res) => {
   res.send(`
@@ -204,6 +208,13 @@ app.post(
 app.get("/", (req, res) => {
   res.redirect("/login");
 });
+
+app.use(
+  "/dashboard",
+  basicAuth({ users: { admin: "password123" }, challenge: true }),
+);
+
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () =>
