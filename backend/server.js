@@ -172,7 +172,7 @@ app.get("/login", (req, res) => {
 });
 
 app.get("/register", (req, res) => {
-  res.sendFile(path.join(__dirname, "../frontend/public/register.html"));
+  res.sendFile(path.join(__dirname, "../frontend/public/index.html"));
 });
 
 app.get("/home", (req, res) => {
