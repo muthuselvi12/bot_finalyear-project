@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Register</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h2>User Registration</h2>
+      <input id="username" placeholder="Username" />
+      <input id="password" type="password" placeholder="Password" />
+      <button onclick="handleRegister()">Register</button>
+      <p id="message"></p>
+      <p><a href="./login.html">Already registered? Login</a></p>
+    </div>
+
+    <script>
+      async function handleRegister() {
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value.trim();
+        const messageEl = document.getElementById("message");
+
+        if (!username || !password) {
+          messageEl.innerText = "❌ Please enter both username and password.";
+          messageEl.style.color = "yellow";
+          return;
+        }
+
+        try {
+          const res = await fetch("/api/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+          });
+
+          const data = await res.json();
+
+          if (res.ok) {
+            messageEl.innerText = data.message; // ✅ show backend message
+            messageEl.style.color = "lightgreen";
+            setTimeout(() => {
+              window.location.href = "/login.html";
+            }, 1500);
+          } else {
+            messageEl.innerText = `❌ ${data.error || "Registration failed"}`;
+            messageEl.style.color = "red";
+          }
+        } catch (err) {
+          messageEl.innerText = `❌ Error: ${err.message}`;
+          messageEl.style.color = "red";
+        }
+      }
+    </script>
+  </body>
+</html>
